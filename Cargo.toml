@@ -1,0 +1,37 @@
+[package]
+name = "midi2sid"
+version = "0.1.0"
+edition = "2021"
+description = "Convertisseur MIDI -> SID (Commodore 64) avec éditeur piano roll web"
+default-run = "midi2sid"
+
+[features]
+# Application desktop (fenêtre native + dialogues de fichiers) : cargo run --release --features desktop --bin midi2sid-desktop
+desktop = ["dep:wry", "dep:tao", "dep:rfd"]
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+tower-http = { version = "0.5", features = ["fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+midly = "0.5"
+rust-embed = { version = "8", features = ["mime-guess"] }
+wry = { version = "0.47", optional = true }
+tao = { version = "0.30", optional = true }
+rfd = { version = "0.15", optional = true }
+
+[[bin]]
+name = "midi2sid"
+path = "src/main.rs"
+
+[[bin]]
+name = "midi2sid-desktop"
+path = "src/bin/desktop.rs"
+required-features = ["desktop"]
+
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+opt-level = 3

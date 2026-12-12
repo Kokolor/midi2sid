@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "midi2sid",
+      "runtimeExecutable": "cargo",
+      "runtimeArgs": ["run", "--release"],
+      "port": 8064
+    }
+  ]
+}

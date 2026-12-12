@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIDI2SID — Studio SID</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2311162a'/><rect x='6' y='9' width='20' height='3' fill='%23ff5d73'/><rect x='6' y='14' width='20' height='3' fill='%23ffb347'/><rect x='6' y='19' width='20' height='3' fill='%234fd1c5'/><rect x='6' y='24' width='20' height='3' fill='%238b7bff'/></svg>">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ======================= barre du haut ======================= -->
+    <header class="topbar">
+      <div class="brand" data-action="home" title="Accueil">
+        <div class="stripes"><i></i><i></i><i></i><i></i></div>
+        <div class="brand-text">MIDI<b>2</b>SID<small>studio MIDI · SID</small></div>
+      </div>
+
+      <div class="menu">
+        <button class="btn ghost" data-menu="file">Fichier <span class="caret">▾</span></button>
+        <div class="dropdown" id="menu-file">
+          <button data-action="new">Nouveau projet… <kbd>Ctrl+Alt+N</kbd></button>
+          <button data-action="home">Mes projets</button>
+          <button data-action="import-midi">Importer un MIDI… <kbd>Ctrl+O</kbd></button>
+          <button data-action="import-midi-pat" class="needs-project">Importer un MIDI dans un pattern…</button>
+          <button data-action="remap" class="needs-midi">Réassigner les canaux MIDI…</button>
+          <hr>
+          <button data-action="open-project">Ouvrir un projet… <kbd>Ctrl+Maj+O</kbd></button>
+          <button data-action="save-project" class="needs-project">Enregistrer <kbd>Ctrl+S</kbd></button>
+          <button data-action="save-project-as" class="needs-project">Enregistrer sous… <kbd>Ctrl+Maj+S</kbd></button>
+          <hr>
+          <button data-action="open-sid">Lecteur de fichiers .sid…</button>
+          <hr>
+          <button data-action="settings">Paramètres… <kbd>Ctrl+,</kbd></button>
+          <button data-action="help">Raccourcis clavier… <kbd>?</kbd></button>
+          <button data-action="demo">Charger la démo</button>
+        </div>
+      </div>
+
+      <input id="song-title" class="title-input needs-project" placeholder="Titre du morceau" spellcheck="false">
+        <span class="file-name" id="file-name"></span>
+
+      <div class="transport needs-project">
+        <button class="tbtn" data-action="rewind" title="Début (Origine)">⏮</button>
+        <button class="tbtn play" data-action="play" title="Lecture / pause (Espace)"><span class="icon-play">▶</span><span class="icon-pause">❚❚</span></button>
+        <button class="tbtn" data-action="stop" title="Stop">■</button>
+        <button class="tbtn toggle" data-action="loop" title="Boucle (L) — Maj+glisser sur la règle pour définir la zone">⟲</button>
+        <button class="tbtn toggle on" data-action="follow" title="Suivre la tête de lecture">⇥</button>
+        <div class="lcd" data-action="meta" title="Réglages du morceau : tempo, mesure, longueur (Ctrl+I)">
+          <div class="lcd-main" id="lcd-time">00:00.00</div>
+          <div class="lcd-sub"><span id="lcd-bar">1.1</span> · <span id="lcd-bpm">120</span> BPM</div>
+        </div>
+        <div class="render-dot" id="render-dot" title="Rendu SID"></div>
+      </div>
+
+      <div class="top-right">
+        <button class="tbtn" data-action="settings" title="Paramètres"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <div class="seg needs-project" id="chip-seg" title="Modèle de puce SID">
+          <button data-chip="6581" class="on">6581</button>
+          <button data-chip="8580">8580</button>
+        </div>
+        <label class="vol" title="Volume">
+          <input type="range" id="volume" title="Volume" min="0" max="1" step="0.01" value="0.8">
+        </label>
+        <div class="menu">
+          <button class="btn primary needs-project" data-menu="export">Exporter <span class="caret">▾</span></button>
+          <div class="dropdown right" id="menu-export">
+            <button data-action="export-sid"><b>.sid</b> — fichier PSID pour C64 / lecteurs</button>
+            <button data-action="export-mid"><b>.mid</b> — MIDI (une piste par voix)</button>
+            <button data-action="export-wav"><b>.wav</b> — audio rendu</button>
+            <button data-action="save-project-as"><b>.m2s</b> — projet éditable</button>
+            <hr>
+            <button data-action="meta">Réglages du morceau… <kbd>Ctrl+I</kbd></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================= écran d'accueil ======================= -->
+    <section class="welcome" id="welcome">
+      <div class="home">
+        <div class="home-hero">
+          <div class="hero-stripes"><i></i><i></i><i></i><i></i></div>
+          <div>
+            <h1>Le studio en ligne <span>MIDI &amp; SID</span></h1>
+            <p>Composez pour les 3 voix du Commodore 64, convertissez vos MIDI, écoutez et exportez en <b>.sid</b>, <b>.mid</b> ou <b>.wav</b>.</p>
+          </div>
+        </div>
+
+        <div class="home-resume" id="home-resume" hidden>
+          <span>Projet en cours : <b id="home-resume-title"></b></span>
+          <button class="btn primary" data-action="resume">Reprendre →</button>
+        </div>
+
+        <div class="home-cards">
+          <button class="home-card c0" data-action="new">
+            <span class="hc-icon">✎</span>
+            <b>Composer</b>
+            <small>Piano roll vierge, 3 voix SID, 18 instruments prêts à jouer.</small>
+          </button>
+          <button class="home-card c1" data-action="import-midi">
+            <span class="hc-icon">⇄</span>
+            <b>Convertir un MIDI</b>
+            <small>Assignez les canaux aux voix, choisissez les sons, ajustez.</small>
+          </button>
+          <button class="home-card c2" data-action="open-sid">
+            <span class="hc-icon">▶</span>
+            <b>Écouter des SID</b>
+            <small>Lecteur .sid avec émulation 6502 + SID et sous-morceaux.</small>
+          </button>
+        </div>
+
+        <div class="home-panel" id="home-files" hidden>
+          <div class="hp-head"><b>Fichiers récents</b><small>projets enregistrés sur cet ordinateur</small></div>
+          <div class="recent-list" id="home-files-list"></div>
+        </div>
+
+        <div class="home-grid">
+          <div class="home-panel">
+            <div class="hp-head"><b>Mes projets</b><small>sauvegardés dans ce navigateur</small><span class="spacer"></span><button class="btn small" data-action="new">+ Nouveau projet</button></div>
+            <div class="recent-list" id="recent-list"></div>
+          </div>
+          <div class="home-panel">
+            <div class="hp-head"><b>Démarrer</b></div>
+            <div class="drop" id="drop-zone">
+              <div class="drop-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div>
+              <div><b>Glissez un fichier ici</b><br><small>.mid, .sid ou projet .json</small></div>
+            </div>
+            <div class="home-links">
+              <button class="btn" data-action="demo">Ouvrir la démo</button>
+              <button class="btn ghost" data-action="open-project">Ouvrir un projet…</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= espace de travail ======================= -->
+    <main class="workspace" id="workspace" hidden>
+      <aside class="voices" id="voices"></aside>
+
+      <section class="editor">
+        <div class="toolbar">
+          <div class="seg view-seg" id="view-seg" title="Playlist (arrangement), Pattern (composition) ou Voix SID (résultat)">
+            <button data-view="playlist">Playlist</button>
+            <button data-view="pattern">Pattern</button>
+            <button data-view="sid" class="on">Voix SID</button>
+          </div>
+          <div class="seg" id="tool-seg">
+            <button data-tool="draw" class="on" title="Crayon (D) — cliquer pour poser, glisser pour allonger">✎ Crayon</button>
+            <button data-tool="select" title="Sélection (S) — cadre de sélection">⬚ Sélection</button>
+          </div>
+          <div class="field sid-only" title="Voix active (1, 2, 3)">
+            <div class="seg voice-seg" id="voice-seg">
+              <button data-voice="0" class="on v0">1</button>
+              <button data-voice="1" class="v1">2</button>
+              <button data-voice="2" class="v2">3</button>
+            </div>
+          </div>
+          <div class="field sid-only" title="Instrument du crayon">
+            <select id="pen-instr"></select>
+          </div>
+          <div class="field roll-only" title="Grille">
+            <select id="snap">
+              <option value="1">1/1 temps</option>
+              <option value="0.5">1/2</option>
+              <option value="0.25" selected>1/4</option>
+              <option value="0.125">1/8</option>
+              <option value="0.3333">triolet</option>
+              <option value="frame">trame (1/50 s)</option>
+            </select>
+          </div>
+          <div class="spacer"></div>
+          <button class="ibtn" data-action="undo" title="Annuler (Ctrl+Z)">↶</button>
+          <button class="ibtn" data-action="redo" title="Rétablir (Ctrl+Maj+Z)">↷</button>
+          <div class="menu roll-only">
+            <button class="ibtn" data-menu="opts" title="Options d'édition">⋯</button>
+            <div class="dropdown keep opts-pop" id="menu-opts">
+              <div class="opt-row" title="Gamme : les rangées hors gamme sont assombries">
+                <label>Gamme</label>
+                <select id="scale-root"></select>
+                <select id="scale-mode"></select>
+                <button class="ibtn" data-action="detect-scale" title="Détecter la tonalité d'après les notes">Auto</button>
+              </div>
+              <div class="opt-row">
+                <label>Accord</label>
+                <select id="pen-chord">
+                  <option value="">— note simple —</option>
+                  <option value="0,4,7">Majeur</option>
+                  <option value="0,3,7">Mineur</option>
+                  <option value="0,4,7,10">7e</option>
+                  <option value="0,4,7,11">Maj7</option>
+                  <option value="0,3,7,10">m7</option>
+                  <option value="0,5,7">Sus4</option>
+                  <option value="0,7">Quinte</option>
+                  <option value="0,12">Octave</option>
+                </select>
+              </div>
+              <div class="opt-row">
+                <label>Zoom</label>
+                <button class="ibtn" data-action="zoom-out" title="Dézoomer (-)">−</button>
+                <button class="ibtn" data-action="zoom-fit" title="Tout afficher">⤢</button>
+                <button class="ibtn" data-action="zoom-in" title="Zoomer (+)">+</button>
+              </div>
+              <label class="check opt-row" title="Afficher les notes des autres voix">
+                <input type="checkbox" id="show-ghosts" checked> Afficher les autres pistes / voix
+              </label>
+              <hr>
+              <button data-action="help">Raccourcis clavier <kbd>?</kbd></button>
+            </div>
+          </div>
+          <button class="ibtn" data-action="toggle-side" title="Panneau latéral (Tab)">◨</button>
+        </div>
+        <div class="pl-wrap" id="pl-wrap"><canvas id="playlist"></canvas></div>
+        <div class="roll-wrap" id="roll-wrap">
+          <canvas id="roll"></canvas>
+        </div>
+        <canvas id="overview" class="overview"></canvas>
+      </section>
+
+      <aside class="side">
+        <div class="tabs" id="side-tabs">
+          <button data-tab="instr" class="on">Instruments</button>
+          <button data-tab="sel">Sélection</button>
+          <button data-tab="regs">Registres</button>
+        </div>
+        <div class="tab-body" id="tab-instr"></div>
+        <div class="tab-body" id="tab-sel" hidden></div>
+        <div class="tab-body" id="tab-regs" hidden></div>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <span id="status">Prêt.</span>
+      <span class="spacer"></span>
+      <span id="status-info"></span>
+    </footer>
+  </div>
+
+  <!-- ======================= modales ======================= -->
+  <div class="modal-back" id="modal-back" hidden>
+    <div class="modal" id="modal"></div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+
+  <input type="file" id="file-midi" accept=".mid,.midi,.kar,audio/midi" hidden>
+  <input type="file" id="file-midi-pat" accept=".mid,.midi,.kar,audio/midi" hidden>
+  <input type="file" id="file-json" accept=".m2s,.json,application/json" hidden>
+  <input type="file" id="file-sid" accept=".sid" hidden>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
